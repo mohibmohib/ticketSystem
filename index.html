@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ChainPass — Modern anti-scalping decentralized event ticketing with verifiable digital passes, capped secondary market, and on-chain gate check-in." />
+  <title>ChainPass | Modern Web3 Event Ticketing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+            <path d="M13 5v2" />
+            <path d="M13 17v2" />
+            <path d="M13 11v2" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>ChainPass</h1>
+            <span class="version-pill">v2.0</span>
+          </div>
+          <p class="subtitle">Anti-Scalping Web3 Ticketing</p>
+        </div>
+      </div>
+
+      <div class="wallet-controls">
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <span id="networkBadge" class="pill pill-neutral hidden">
+          <span class="dot"></span>
+          <span id="networkNameText">Disconnected</span>
+        </span>
+
+        <span id="roleBadge" class="pill pill-role hidden">Attendee</span>
+
+        <button id="demoToggleBtn" class="btn btn-ghost btn-sm" type="button">
+          Try Demo
+        </button>
+
+        <button id="connectBtn" class="btn btn-primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+          </svg>
+          <span>Connect Wallet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Demo Mode Banner -->
+    <div id="demoBanner" class="demo-banner hidden">
+      <div class="demo-banner-info">
+        <span class="pill pill-amber">Interactive Sandbox</span>
+        <p>You are exploring ChainPass with simulated on-chain state. Switch wallets/roles anytime to test minting, capped resale, and venue gate check-in.</p>
+      </div>
+      <div class="demo-banner-actions">
+        <label class="demo-role-switch">
+          <span>Active Demo Wallet:</span>
+          <select id="demoWalletSelect">
+            <option value="organizer">Organizer (0xOrg1...9a04)</option>
+            <option value="attendee1">Attendee A (0xAtt1...4f21)</option>
+            <option value="attendee2">Attendee B (0xAtt2...8c19)</option>
+          </select>
+        </label>
+        <button id="exitDemoBtn" class="btn btn-secondary btn-sm" type="button">Exit Demo</button>
+      </div>
+    </div>
+
+    <!-- Onboarding Hero (visible before wallet/event connection) -->
+    <section id="onboardingHero" class="card hero-empty">
+      <div class="hero-empty-content">
+        <span class="pill pill-brand">Fair Ticketing Protocol</span>
+        <h2>Eliminate Scalping. Verify Every Entry On-Chain.</h2>
+        <p class="muted">
+          ChainPass enforces primary wallet limits, hard anti-scalping resale caps, automatic organizer royalties, and cryptographic QR gate verification directly via Ethereum smart contracts.
+        </p>
+        <div class="hero-cta-row">
+          <button id="heroConnectLoadBtn" class="btn btn-primary btn-lg" type="button">Connect Wallet</button>
+          <button id="heroDemoBtn" class="btn btn-secondary btn-lg" type="button">Explore Interactive Demo</button>
+        </div>
+      </div>
+
+      <div class="feature-pillars">
+        <div class="pillar-card">
+          <div class="pillar-icon icon-blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </div>
+          <h3>Price-Capped Resale</h3>
+          <p>Smart contract rejects any secondary listing above the organizer's anti-scalping cap.</p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-icon icon-emerald">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+              <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path>
+            </svg>
+          </div>
+          <h3>QR Digital Passes</h3>
+          <p>Attendees get verifiable wallet passes with scannable QR codes for fast gate check-in.</p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-icon icon-amber">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+              <path d="M12 18V6"></path>
+            </svg>
+          </div>
+          <h3>Instant Royalty Splits</h3>
+          <p>Secondary transfers automatically split payouts between seller and event organizer.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loaded Event Overview -->
+    <section id="eventOverview" class="card event-banner hidden">
+      <div class="event-top-grid">
+        <div class="event-main-info">
+          <div class="event-badges">
+            <span class="pill pill-emerald">
+              <span class="dot"></span>
+              Verified On-Chain
+            </span>
+            <span id="eventCountdownPill" class="pill pill-neutral">--</span>
+            <button id="copyContractBtn" class="pill pill-mono copy-chip" type="button" title="Copy contract address">
+              <span id="shortContractDisplay">0x0000...0000</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+            <button id="refreshBtn" class="pill pill-neutral copy-chip" type="button" title="Refresh on-chain event data">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                <path d="M16 16h5v5"></path>
+              </svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <h2 id="eventNameDisplay">Loading Event...</h2>
+
+          <div class="event-meta-list">
+            <div class="meta-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+              </svg>
+              <span id="eventDateDisplay">--</span>
+            </div>
+            <div class="meta-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>Organizer: <code id="organizerAddressDisplay" class="mono">0x...</code></span>
+            </div>
+          </div>
+
+          <div class="capacity-wrap">
+            <div class="capacity-labels">
+              <span>Primary Sale Progress</span>
+              <span id="capacityPercentText" class="mono">0% sold</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="capacityProgressBar">
+              <div id="capacityProgressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="checkout-card">
+          <div class="checkout-row">
+            <div>
+              <span class="checkout-label">Primary Ticket Price</span>
+              <div class="price-stack">
+                <span id="ticketPriceDisplay" class="price-value">0.00 ETH</span>
+                <span id="ticketUsdDisplay" class="usd-est"></span>
+              </div>
+            </div>
+            <div class="cap-badge-box">
+              <span class="checkout-label">Max Resale Cap</span>
+              <span id="resaleCapDisplay" class="cap-value mono">0.00 ETH</span>
+            </div>
+          </div>
+
+          <div class="checkout-rules">
+            <div class="rule-line">
+              <span>Remaining Supply</span>
+              <strong id="remainingTicketsDisplay" class="mono">--</strong>
+            </div>
+            <div class="rule-line">
+              <span>Your Wallet Quota</span>
+              <strong id="myQuotaInlineDisplay" class="mono">0 / 0</strong>
+            </div>
+          </div>
+
+          <button id="buyPrimaryBtn" class="btn btn-emerald btn-lg btn-block" type="button">
+            Mint &amp; Buy Primary Ticket
+          </button>
+          <p id="buyHintText" class="checkout-hint muted"></p>
+        </aside>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-label">Tickets Sold</span>
+          <span id="ticketsSoldDisplay" class="stat-num mono">0 / 0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Your Wallet Limit</span>
+          <span id="myTicketCountDisplay" class="stat-num mono">0 / 0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Organizer Royalty</span>
+          <span id="royaltyDisplay" class="stat-num mono">0%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Contract Treasury</span>
+          <span id="contractBalanceDisplay" class="stat-num mono">0 ETH</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace Navigation Tabs -->
+    <section id="workspaceSection" class="workspace-section hidden">
+      <div class="tabs-bar" role="tablist" aria-label="Event workspace views">
+        <button class="tab-btn active" data-tab="tickets" role="tab" aria-selected="true" type="button">
+          <span>Passes &amp; Marketplace</span>
+          <span id="tabTicketsCount" class="tab-count">0</span>
+        </button>
+        <button class="tab-btn" data-tab="activity" role="tab" aria-selected="false" type="button">
+          <span>On-Chain Activity</span>
+          <span id="tabActivityCount" class="tab-count">0</span>
+        </button>
+        <button id="organizerTabBtn" class="tab-btn tab-organizer hidden" data-tab="organizer" role="tab" aria-selected="false" type="button">
+          <span>Organizer Console</span>
+          <span class="pill-mini">Admin</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: My Passes & Secondary Market -->
+      <div id="tab-tickets" class="tab-panel active">
+        <div class="grid-2">
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <h3>My Digital Passes</h3>
+                <p class="muted small-text">Open QR pass for venue entry or list within the anti-scalping price cap.</p>
+              </div>
+              <select id="myTicketsFilter" class="compact-select" aria-label="Filter my tickets">
+                <option value="all">All Statuses</option>
+                <option value="valid">Valid Only</option>
+                <option value="listed">Listed for Resale</option>
+                <option value="used">Checked In</option>
+              </select>
+            </div>
+            <div id="myTicketsList" class="ticket-list">
+              <p class="empty-state">No tickets owned by connected wallet.</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <div>
+                <h3>Verified Secondary Market</h3>
+                <p class="muted small-text">Anti-scalping peer-to-peer listings with automatic organizer royalty split.</p>
+              </div>
+              <select id="marketSortSelect" class="compact-select" aria-label="Sort resale listings">
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="id-asc">Ticket ID</option>
+              </select>
+            </div>
+            <div id="resaleMarketList" class="ticket-list">
+              <p class="empty-state">No tickets currently listed for resale.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 2: On-Chain Activity -->
+      <div id="tab-activity" class="tab-panel hidden">
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3>On-Chain Audit &amp; Activity Feed</h3>
+              <p class="muted small-text">Immutable event logs emitted by the EventTicketing smart contract.</p>
+            </div>
+            <div class="filter-pills" id="activityFilters">
+              <button class="filter-chip active" data-filter="all" type="button">All</button>
+              <button class="filter-chip" data-filter="TicketPurchased" type="button">Mints</button>
+              <button class="filter-chip" data-filter="TicketListedForResale" type="button">Listings</button>
+              <button class="filter-chip" data-filter="TicketResold" type="button">Resales</button>
+              <button class="filter-chip" data-filter="TicketVerifiedAndUsed" type="button">Check-Ins</button>
+            </div>
+          </div>
+          <div id="activityFeedList" class="activity-list">
+            <p class="empty-state">No on-chain activity recorded yet.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 3: Organizer Console -->
+      <div id="tab-organizer" class="tab-panel hidden">
+        <div class="organizer-grid">
+          <!-- Gate Check-In + Treasury -->
+          <section class="card admin-panel">
+            <div class="admin-header">
+              <div>
+                <span class="pill pill-amber">Venue Operations</span>
+                <h3>Gate Check-In &amp; Treasury</h3>
+                <p class="muted small-text">Verify ticket authenticity at venue entry and withdraw primary ticket proceeds.</p>
+              </div>
+              <button id="withdrawBtn" class="btn btn-amber" type="button">
+                Withdraw Treasury
+              </button>
+            </div>
+
+            <div class="gate-box">
+              <label for="verifyTicketIdInput">Ticket ID or Scanned QR Payload</label>
+              <div class="inline-form gate-form">
+                <input
+                  type="text"
+                  id="verifyTicketIdInput"
+                  class="mono"
+                  placeholder="Enter Ticket ID (e.g. 1) or paste QR JSON payload"
+                />
+                <button id="scanQrCameraBtn" class="btn btn-secondary" type="button" title="Scan QR with camera">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                    <rect x="7" y="7" width="10" height="10" rx="1"></rect>
+                  </svg>
+                  <span>Scan QR</span>
+                </button>
+                <button id="verifyGateBtn" class="btn btn-primary" type="button">Verify &amp; Check-In</button>
+              </div>
+              <div id="gatePreviewBox" class="gate-preview hidden"></div>
+              <div id="qrScannerContainer" class="qr-scanner-box hidden">
+                <video id="qrVideo" playsinline muted></video>
+                <div class="scanner-overlay">
+                  <span>Point camera at attendee's ChainPass QR code</span>
+                  <button id="stopScannerBtn" class="btn btn-secondary btn-sm" type="button">Close Camera</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="registry-section">
+              <div class="section-head">
+                <h4>Minted Ticket Registry</h4>
+                <div class="registry-controls">
+                  <input type="search" id="registrySearchInput" class="compact-input" placeholder="Search ID or 0x owner..." />
+                  <select id="registryStatusFilter" class="compact-select" aria-label="Filter ticket registry">
+                    <option value="all">All</option>
+                    <option value="valid">Valid</option>
+                    <option value="listed">Listed</option>
+                    <option value="used">Checked In</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="registry-table">
+                  <thead>
+                    <tr>
+                      <th>Ticket</th>
+                      <th>Current Owner</th>
+                      <th>Status</th>
+                      <th>Resale Price</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ticketRegistryBody">
+                    <tr><td colspan="5" class="empty-cell">No tickets minted yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Event Configuration -->
+          <section class="card">
+            <div class="admin-header">
+              <div>
+                <span class="pill pill-brand">Smart Contract Config</span>
+                <h3>Event Parameters</h3>
+                <p class="muted small-text">Customize event terms before the first ticket is sold.</p>
+              </div>
+              <span id="configLockBadge" class="pill pill-emerald">Editable</span>
+            </div>
+
+            <form id="configureEventForm" class="config-form">
+              <div class="form-field full">
+                <label for="cfgEventName">Event Name</label>
+                <input type="text" id="cfgEventName" required maxlength="80" placeholder="e.g. CyberSec Summit 2026" />
+              </div>
+              <div class="form-field">
+                <label for="cfgDaysFromNow">Days Until Event</label>
+                <input type="number" id="cfgDaysFromNow" min="1" max="3650" required />
+              </div>
+              <div class="form-field">
+                <label for="cfgTicketPrice">Primary Price (ETH)</label>
+                <input type="number" id="cfgTicketPrice" step="0.0001" min="0.0001" required />
+              </div>
+              <div class="form-field">
+                <label for="cfgMaxResale">Anti-Scalping Cap (ETH)</label>
+                <input type="number" id="cfgMaxResale" step="0.0001" min="0.0001" required />
+              </div>
+              <div class="form-field">
+                <label for="cfgMaxTickets">Max Capacity</label>
+                <input type="number" id="cfgMaxTickets" min="1" max="100000" required />
+              </div>
+              <div class="form-field">
+                <label for="cfgMaxPerWallet">Max Per Wallet</label>
+                <input type="number" id="cfgMaxPerWallet" min="1" max="100" required />
+              </div>
+              <div class="form-field">
+                <label for="cfgRoyalty">Organizer Royalty (%)</label>
+                <input type="number" id="cfgRoyalty" min="0" max="50" required />
+              </div>
+              <div class="form-field full">
+                <button id="saveConfigBtn" class="btn btn-primary btn-block" type="submit">
+                  Update On-Chain Event Configuration
+                </button>
+                <small id="configLockHint" class="muted hidden">Configuration is permanently locked by the smart contract once tickets are sold.</small>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Digital Pass QR Modal -->
+  <div id="passModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passModalTitle">
+    <div class="modal-card pass-modal">
+      <button id="closePassModalBtn" class="modal-close" type="button" aria-label="Close pass modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+
+      <div class="digital-pass">
+        <div class="pass-header">
+          <div>
+            <span class="pass-brand">CHAINPASS VERIFIED TICKET</span>
+            <h3 id="passModalTitle">Event Name</h3>
+            <p id="passModalDate" class="pass-date">--</p>
+          </div>
+          <span id="passModalStatus" class="pill pill-emerald">VALID PASS</span>
+        </div>
+
+        <div class="pass-divider">
+          <span class="notch notch-left"></span>
+          <span class="dashed-line"></span>
+          <span class="notch notch-right"></span>
+        </div>
+
+        <div class="pass-body">
+          <div class="qr-frame" id="passQrContainer" aria-label="Ticket verification QR code"></div>
+          <div class="pass-details">
+            <div class="pass-kv">
+              <span>Ticket ID</span>
+              <strong id="passModalId" class="mono">#1</strong>
+            </div>
+            <div class="pass-kv">
+              <span>Holder Wallet</span>
+              <strong id="passModalOwner" class="mono">0x...</strong>
+            </div>
+            <div class="pass-kv">
+              <span>Smart Contract</span>
+              <strong id="passModalContract" class="mono">0x...</strong>
+            </div>
+            <div class="pass-kv">
+              <span>Network</span>
+              <strong id="passModalNetwork">--</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="pass-actions">
+          <button id="copyPassPayloadBtn" class="btn btn-secondary" type="button">Copy Gate Payload</button>
+          <button id="printPassBtn" class="btn btn-primary" type="button">Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
